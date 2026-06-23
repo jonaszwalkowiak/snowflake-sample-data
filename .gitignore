@@ -1,0 +1,24 @@
+.DS_Store
+.venv/
+.vscode/
+CLAUDE.md
+target/
+dbt_packages/
+logs/
+
+# credentials / keys
+*.p8
+*.pem
+*.key
+.env
+profiles.yml
+
+# dbt user config
+.user.yml
+
+# python
+__pycache__/
+*.pyc
+
+# dbt lockfile
+package-lock.yml

@@ -1,0 +1,131 @@
+version: 2
+
+models:
+  - name: dim_customer
+    description: One row per customer enriched with nation and region. Grain = customer.
+    columns:
+      - name: customer_id
+        description: Primary key.
+        tests: [not_null, unique]
+      - name: nation_id
+        tests: [not_null]
+      - name: region_id
+        tests: [not_null]
+      - name: customer_name
+        tests: [not_null]
+      - name: market_segment
+        tests:
+          - accepted_values:
+              arguments:
+                values: [AUTOMOBILE, BUILDING, FURNITURE, HOUSEHOLD, MACHINERY]
+
+  - name: dim_supplier
+    description: One row per supplier enriched with nation and region. Grain = supplier.
+    columns:
+      - name: supplier_id
+        description: Primary key.
+        tests: [not_null, unique]
+      - name: nation_id
+        tests: [not_null]
+      - name: region_id
+        tests: [not_null]
+
+  - name: dim_part
+    description: One row per part / SKU. Grain = part.
+    columns:
+      - name: part_id
+        description: Primary key.
+        tests: [not_null, unique]
+      - name: retail_price
+        tests: [not_null]
+
+  - name: fct_orders
+    description: One row per order. Grain = order.
+    columns:
+      - name: order_id
+        description: Primary key.
+        tests: [not_null, unique]
+      - name: customer_id
+        description: FK to dim_customer.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_id
+      - name: order_status
+        description: F=fulfilled, O=open, P=partial.
+        tests:
+          - accepted_values:
+              arguments:
+                values: [F, O, P]
+      - name: total_price
+        tests: [not_null]
+      - name: order_date
+        tests: [not_null]
+
+  - name: fct_lineitem
+    description: One row per order line. Finest grain in TPCH. Composite PK (order_id + line_number).
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [order_id, line_number]
+    columns:
+      - name: order_id
+        description: FK to fct_orders. Part of composite PK.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_orders')
+                field: order_id
+      - name: line_number
+        description: Part of composite PK.
+        tests: [not_null]
+      - name: part_id
+        description: FK to dim_part.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_part')
+                field: part_id
+      - name: supplier_id
+        description: FK to dim_supplier.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_supplier')
+                field: supplier_id
+      - name: customer_id
+        description: FK to dim_customer (carried over from orders).
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_id
+      - name: quantity
+        tests: [not_null]
+      - name: extended_price
+        tests: [not_null]
+      - name: supply_cost
+        description: Supplier's per-unit cost from partsupp.
+        tests: [not_null]
+      - name: net_amount
+        description: extended_price * (1 - discount_rate)
+        tests: [not_null]
+      - name: gross_amount
+        description: extended_price * (1 - discount_rate) * (1 + tax_rate)
+        tests: [not_null]
+      - name: cost_amount
+        description: supply_cost * quantity
+        tests: [not_null]
+      - name: margin
+        description: net_amount - cost_amount. Can be negative if discount exceeds markup.
+        tests: [not_null]
+      - name: ship_date
+        tests: [not_null]
+      - name: order_date
+        tests: [not_null]

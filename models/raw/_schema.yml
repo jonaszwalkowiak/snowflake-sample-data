@@ -1,0 +1,19 @@
+version: 2
+
+models:
+  - name: raw_customer
+    description: Pass-through of TPCH.CUSTOMER. One row per customer (150k in SF1).
+  - name: raw_lineitem
+    description: Pass-through of TPCH.LINEITEM. One row per order line — finest grain in TPCH (6M in SF1).
+  - name: raw_nation
+    description: Pass-through of TPCH.NATION. 25 nations.
+  - name: raw_orders
+    description: Pass-through of TPCH.ORDERS. One row per order (1.5M in SF1).
+  - name: raw_part
+    description: Pass-through of TPCH.PART. One row per part / SKU (200k in SF1).
+  - name: raw_partsupp
+    description: Pass-through of TPCH.PARTSUPP. One row per part/supplier pair (800k in SF1).
+  - name: raw_region
+    description: Pass-through of TPCH.REGION. 5 world regions.
+  - name: raw_supplier
+    description: Pass-through of TPCH.SUPPLIER. One row per supplier (10k in SF1).

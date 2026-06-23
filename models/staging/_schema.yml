@@ -1,0 +1,198 @@
+version: 2
+
+models:
+  - name: stg_region
+    description: One row per world region (5 rows). Renamed from TPCH R_*.
+    columns:
+      - name: region_id
+        description: Primary key.
+        tests: [not_null, unique]
+      - name: region_name
+        tests: [not_null]
+
+  - name: stg_nation
+    description: One row per nation (25 rows). FK to stg_region.
+    columns:
+      - name: nation_id
+        description: Primary key.
+        tests: [not_null, unique]
+      - name: region_id
+        description: FK to stg_region.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_region')
+                field: region_id
+      - name: nation_name
+        tests: [not_null]
+
+  - name: stg_customer
+    description: One row per customer (150k in SF1). Renamed from TPCH C_*.
+    columns:
+      - name: customer_id
+        description: Primary key.
+        tests: [not_null, unique]
+      - name: nation_id
+        description: FK to stg_nation.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_nation')
+                field: nation_id
+      - name: market_segment
+        description: AUTOMOBILE, BUILDING, FURNITURE, HOUSEHOLD, MACHINERY.
+        tests:
+          - accepted_values:
+              arguments:
+                values: [AUTOMOBILE, BUILDING, FURNITURE, HOUSEHOLD, MACHINERY]
+
+  - name: stg_supplier
+    description: One row per supplier (10k in SF1). FK to stg_nation.
+    columns:
+      - name: supplier_id
+        description: Primary key.
+        tests: [not_null, unique]
+      - name: nation_id
+        description: FK to stg_nation.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_nation')
+                field: nation_id
+
+  - name: stg_part
+    description: One row per part / SKU (200k in SF1).
+    columns:
+      - name: part_id
+        description: Primary key.
+        tests: [not_null, unique]
+      - name: manufacturer
+        description: Manufacturer#1..5.
+        tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - Manufacturer#1
+                  - Manufacturer#2
+                  - Manufacturer#3
+                  - Manufacturer#4
+                  - Manufacturer#5
+      - name: retail_price
+        tests: [not_null]
+
+  - name: stg_partsupp
+    description: One row per part / supplier pair (800k in SF1). Composite PK (part_id + supplier_id).
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [part_id, supplier_id]
+    columns:
+      - name: part_id
+        description: FK to stg_part. Part of composite PK.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_part')
+                field: part_id
+      - name: supplier_id
+        description: FK to stg_supplier. Part of composite PK.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_supplier')
+                field: supplier_id
+      - name: supply_cost
+        description: What the supplier charges per unit. Used downstream for margin calc.
+        tests: [not_null]
+
+  - name: stg_orders
+    description: One row per order (1.5M in SF1). FK to stg_customer.
+    columns:
+      - name: order_id
+        description: Primary key.
+        tests: [not_null, unique]
+      - name: customer_id
+        description: FK to stg_customer.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_customer')
+                field: customer_id
+      - name: order_status
+        description: F=fulfilled, O=open, P=partial.
+        tests:
+          - accepted_values:
+              arguments:
+                values: [F, O, P]
+      - name: order_priority
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["1-URGENT", "2-HIGH", "3-MEDIUM", "4-NOT SPECIFIED", "5-LOW"]
+      - name: total_price
+        tests: [not_null]
+      - name: order_date
+        tests: [not_null]
+
+  - name: stg_lineitem
+    description: One row per order line (6M in SF1). Composite PK (order_id + line_number). Finest grain in TPCH.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [order_id, line_number]
+    columns:
+      - name: order_id
+        description: FK to stg_orders. Part of composite PK.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_orders')
+                field: order_id
+      - name: part_id
+        description: FK to stg_part.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_part')
+                field: part_id
+      - name: supplier_id
+        description: FK to stg_supplier.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_supplier')
+                field: supplier_id
+      - name: line_number
+        tests: [not_null]
+      - name: return_flag
+        description: A=accepted, N=not returned, R=returned.
+        tests:
+          - accepted_values:
+              arguments:
+                values: [A, N, R]
+      - name: line_status
+        description: F=fulfilled, O=open.
+        tests:
+          - accepted_values:
+              arguments:
+                values: [F, O]
+      - name: ship_mode
+        tests:
+          - accepted_values:
+              arguments:
+                values: [AIR, FOB, MAIL, RAIL, "REG AIR", SHIP, TRUCK]
+      - name: ship_instruction
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["COLLECT COD", "DELIVER IN PERSON", "NONE", "TAKE BACK RETURN"]
+
